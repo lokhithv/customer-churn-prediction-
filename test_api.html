@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Churn Prediction API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 32px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f4f4f4;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Churn Prediction API</h1>
+    
+    <button onclick="testAPI()">Test Prediction</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing API...';
+            
+            const testData = {
+                gender: 'Male',
+                has_partner: 'Yes',
+                has_dependents: 'No',
+                tenure: 12,
+                contract_type: 'Month-to-month',
+                payment_method: 'Electronic check',
+                internet_service: 'Fiber optic',
+                num_products: 3,
+                num_support_calls: 5,
+                avg_session_duration: 45.5,
+                total_transactions: 18,
+                monthly_charges: 85.50,
+                total_charges: 1026.00
+            };
+            
+            try {
+                const response = await fetch('http://127.0.0.1:5000/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(JSON.stringify(error, null, 2));
+                }
+                
+                const result = await response.json();
+                resultDiv.className = 'success';
+                resultDiv.innerHTML = '<strong>✓ API Working!</strong>\n\n' + JSON.stringify(result, null, 2);
+            } catch (error) {
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = '<strong>✗ API Error:</strong>\n\n' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

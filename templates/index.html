@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Churn Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.high-risk {
+            background: #fee;
+            border: 2px solid #e74c3c;
+        }
+
+        .result.medium-risk {
+            background: #fef9e7;
+            border: 2px solid #f39c12;
+        }
+
+        .result.low-risk {
+            background: #eafaf1;
+            border: 2px solid #2ecc71;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .result-item {
+            margin: 10px 0;
+            font-size: 1.1em;
+        }
+
+        .result-item strong {
+            display: inline-block;
+            width: 200px;
+        }
+
+        .recommendations {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+        }
+
+        .recommendations h4 {
+            margin-bottom: 10px;
+        }
+
+        .recommendations ul {
+            margin-left: 20px;
+        }
+
+        .recommendations li {
+            margin: 5px 0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Customer Churn Prediction</h1>
+            <p>Predict customer churn risk using machine learning</p>
+        </div>
+
+        <div class="content">
+            <form id="predictionForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" name="gender" required>
+                            <option value="">Select...</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="has_partner">Has Partner</label>
+                        <select id="has_partner" name="has_partner" required>
+                            <option value="">Select...</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="has_dependents">Has Dependents</label>
+                        <select id="has_dependents" name="has_dependents" required>
+                            <option value="">Select...</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tenure">Tenure (months)</label>
+                        <input type="number" id="tenure" name="tenure" min="0" max="72" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="contract_type">Contract Type</label>
+                    <select id="contract_type" name="contract_type" required>
+                        <option value="">Select...</option>
+                        <option value="Month-to-month">Month-to-month</option>
+                        <option value="One year">One year</option>
+                        <option value="Two year">Two year</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="payment_method">Payment Method</label>
+                    <select id="payment_method" name="payment_method" required>
+                        <option value="">Select...</option>
+                        <option value="Electronic check">Electronic check</option>
+                        <option value="Mailed check">Mailed check</option>
+                        <option value="Bank transfer">Bank transfer</option>
+                        <option value="Credit card">Credit card</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="internet_service">Internet Service</label>
+                    <select id="internet_service" name="internet_service" required>
+                        <option value="">Select...</option>
+                        <option value="DSL">DSL</option>
+                        <option value="Fiber optic">Fiber optic</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="num_products">Number of Products</label>
+                        <input type="number" id="num_products" name="num_products" min="1" max="10" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="num_support_calls">Support Calls</label>
+                        <input type="number" id="num_support_calls" name="num_support_calls" min="0" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="avg_session_duration">Avg Session Duration (min)</label>
+                        <input type="number" id="avg_session_duration" name="avg_session_duration" step="0.1" min="0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="total_transactions">Total Transactions</label>
+                        <input type="number" id="total_transactions" name="total_transactions" min="0" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="monthly_charges">Monthly Charges ($)</label>
+                        <input type="number" id="monthly_charges" name="monthly_charges" step="0.01" min="0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="total_charges">Total Charges ($)</label>
+                        <input type="number" id="total_charges" name="total_charges" step="0.01" min="0" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Predict Churn Risk</button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing customer data...</p>
+            </div>
+
+            <div class="result" id="result">
+                <h3 id="resultTitle"></h3>
+                <div class="result-item">
+                    <strong>Prediction:</strong>
+                    <span id="prediction"></span>
+                </div>
+                <div class="result-item">
+                    <strong>Churn Probability:</strong>
+                    <span id="churnProb"></span>
+                </div>
+                <div class="result-item">
+                    <strong>Risk Level:</strong>
+                    <span id="riskLevel"></span>
+                </div>
+                <div class="recommendations" id="recommendations"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+
+            // Get form data
+            const formData = new FormData(e.target);
+            const data = {};
+            
+            formData.forEach((value, key) => {
+                // Convert numeric fields
+                if (['tenure', 'num_products', 'num_support_calls', 'total_transactions'].includes(key)) {
+                    data[key] = parseInt(value);
+                } else if (['avg_session_duration', 'monthly_charges', 'total_charges'].includes(key)) {
+                    data[key] = parseFloat(value);
+                } else {
+                    data[key] = value;
+                }
+            });
+
+            try {
+                // Make API call
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                // Hide loading
+                document.getElementById('loading').classList.remove('show');
+
+                if (response.ok) {
+                    displayResult(result);
+                } else {
+                    alert('Error: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                alert('Error: ' + error.message);
+            }
+        });
+
+        function displayResult(result) {
+            const resultDiv = document.getElementById('result');
+            const riskLevel = result.risk_level.toLowerCase();
+
+            // Set risk class
+            resultDiv.className = 'result show ' + riskLevel + '-risk';
+
+            // Set content
+            document.getElementById('resultTitle').textContent = 
+                result.churn_label === 'Churn' ? '⚠️ Customer Likely to Churn' : '✓ Customer Likely to Stay';
+            document.getElementById('prediction').textContent = result.churn_label;
+            document.getElementById('churnProb').textContent = 
+                (result.churn_probability * 100).toFixed(1) + '%';
+            document.getElementById('riskLevel').textContent = result.risk_level;
+
+            // Set recommendations
+            const recommendations = getRecommendations(riskLevel);
+            document.getElementById('recommendations').innerHTML = recommendations;
+        }
+
+        function getRecommendations(riskLevel) {
+            if (riskLevel === 'high') {
+                return `
+                    <h4>⚠️ HIGH RISK - Immediate Action Required!</h4>
+                    <ul>
+                        <li>Offer retention incentives and discounts</li>
+                        <li>Schedule immediate customer success call</li>
+                        <li>Consider contract upgrade offers</li>
+                        <li>Assign dedicated account manager</li>
+                    </ul>
+                `;
+            } else if (riskLevel === 'medium') {
+                return `
+                    <h4>⚡ MEDIUM RISK - Monitor Closely</h4>
+                    <ul>
+                        <li>Send engagement surveys</li>
+                        <li>Provide product usage tips and training</li>
+                        <li>Monitor support interactions</li>
+                        <li>Offer loyalty rewards</li>
+                    </ul>
+                `;
+            } else {
+                return `
+                    <h4>✓ LOW RISK - Continue Standard Service</h4>
+                    <ul>
+                        <li>Maintain current service level</li>
+                        <li>Consider upsell opportunities</li>
+                        <li>Request testimonials and referrals</li>
+                        <li>Continue regular engagement</li>
+                    </ul>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
